@@ -1,14 +1,14 @@
 :root {
-    --accent: #24B7EF;
-    --accent-soft: rgba(36, 183, 239, .22);
+    --accent: #FFD700;
+    --accent-soft: rgba(255, 215, 0, .22);
 
-    --bg: #3E3E3E;
-    --card: #4A4A4A;
+    --bg: #1A1A1A;
+    --card: #2A2A2A;
 
     --text: #FFFFFF;
     --muted: #D6D6D6;
 
-    --border: rgba(255, 255, 255, .16);
+    --border: rgba(255, 215, 0, .25);
 }
 
 * {
@@ -19,8 +19,8 @@ body {
     margin: 0;
     font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
     background:
-        radial-gradient(1000px 520px at 10% 10%, rgba(36, 183, 239, .18), transparent 60%),
-        radial-gradient(1000px 520px at 90% 20%, rgba(36, 183, 239, .12), transparent 60%),
+        radial-gradient(1000px 520px at 10% 10%, rgba(255, 215, 0, .18), transparent 60%),
+        radial-gradient(1000px 520px at 90% 20%, rgba(255, 215, 0, .12), transparent 60%),
         var(--bg);
     color: var(--text);
 }
@@ -92,8 +92,8 @@ p {
     font-size: 13px;
     padding: 6px 10px;
     border-radius: 999px;
-    background: rgba(36, 183, 239, .12);
-    border: 1px solid rgba(36, 183, 239, .35);
+    background: rgba(255, 215, 0, .12);
+    border: 1px solid rgba(255, 215, 0, .35);
 }
 
 .muted {
@@ -199,9 +199,9 @@ input:focus {
 }
 
 .badge.accent {
-    border-color: rgba(36, 183, 239, .55);
+    border-color: rgba(255, 215, 0, .55);
     color: var(--accent);
-    background: rgba(36, 183, 239, .14);
+    background: rgba(255, 215, 0, .14);
 }
 
 .hit {
