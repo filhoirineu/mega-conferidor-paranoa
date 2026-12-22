@@ -23,6 +23,16 @@ const themeIcon = btnTema?.querySelector(".theme-icon");
 const themeLabel = btnTema?.querySelector(".theme-label");
 const themeMeta = document.querySelector('meta[name="theme-color"]');
 const gameCount = document.getElementById("gameCount");
+const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+const PREMIO_CELEBRACAO = {
+  QUADRA: { duracaoMs: 2000, dinheiro: 12, painel: 6, dourados: 0 },
+  QUINA: { duracaoMs: 4000, dinheiro: 24, painel: 10, dourados: 0 },
+  SENA: { duracaoMs: 6000, dinheiro: 24, painel: 10, dourados: 16 }
+};
+
+let premioAnimado = "";
+let celebrationTimer = null;
 
 btnLimpar?.addEventListener("click", limpar);
 
@@ -69,7 +79,7 @@ ids.forEach((id, idx) => {
 
 // primeira renderização
 renderJogosIniciais();
-elMsg.textContent = "Digite as dezenas do resultado.";
+renderStatus("Digite as dezenas do resultado.");
 
 /* =========================
    FUNÇÕES
@@ -80,26 +90,47 @@ function limpar() {
     const el = document.getElementById(id);
     if (el) el.value = "";
   });
-  elMsg.textContent = "Digite as dezenas do resultado.";
+  renderStatus("Digite as dezenas do resultado.");
   renderJogosIniciais();
+}
+
+function renderStatus(mensagem, numeros = "") {
+  if (!elMsg) return;
+  elMsg.classList.remove("prize-quadra", "prize-quina", "prize-sena");
+  elMsg.querySelector(".prize-banner")?.remove();
+  elMsg.querySelector(".prize-confetti")?.remove();
+
+  if (numeros) {
+    elMsg.innerHTML = `
+      <span class="status-line">${mensagem}</span>
+      <span class="status-numbers">${numeros}</span>
+    `;
+    elMsg.classList.add("status-with-numbers");
+    return;
+  }
+
+  elMsg.classList.remove("status-with-numbers");
+  elMsg.textContent = mensagem;
 }
 
 function atualizarConferencia() {
   const resultado = lerResultadoParcial();
 
   if (!resultado.ok) {
-    elMsg.textContent = resultado.erro;
+    renderStatus(resultado.erro);
+    premioAnimado = "";
     renderJogosIniciais();
     return;
   }
 
   if (resultado.valores.length === 0) {
-    elMsg.textContent = "Digite as dezenas do resultado.";
+    renderStatus("Digite as dezenas do resultado.");
+    premioAnimado = "";
     renderJogosIniciais();
     return;
   }
 
-  elMsg.textContent = `🎯 Dezenas informadas: ${formatLista(resultado.valores)}`;
+  renderStatus("Dezenas informadas:", formatLista(resultado.valores));
   const sorteioSet = new Set(resultado.valores);
 
   const linhas = jogos.map((jogo, idx) => {
@@ -121,6 +152,104 @@ function atualizarConferencia() {
 
   linhas.sort((a, b) => (b.acertos - a.acertos) || (b.dezenas - a.dezenas));
   renderTabela(linhas);
+
+  const premiado = linhas.find(row => row.premio !== "—");
+  if (premiado) {
+    const chavePremio = `${resultado.valores.join("-")}-${premiado.premio}`;
+    if (premioAnimado !== chavePremio) {
+      premioAnimado = chavePremio;
+      celebrarPremio(premiado.premio);
+    }
+  } else {
+    premioAnimado = "";
+  }
+}
+
+function celebrarPremio(premio) {
+  const reducedMotion = reducedMotionQuery.matches;
+  const base = PREMIO_CELEBRACAO[premio] ?? PREMIO_CELEBRACAO.QUADRA;
+  const fatorReduce = reducedMotion ? 0.72 : 1;
+  const duracaoMs = Math.round(base.duracaoMs * fatorReduce);
+  const quantidadePainel = Math.max(3, Math.round(base.painel * (reducedMotion ? 0.7 : 1)));
+  const quantidadeDinheiro = Math.max(4, Math.round(base.dinheiro * (reducedMotion ? 0.68 : 1)));
+  const quantidadeDourados = Math.max(0, Math.round(base.dourados * (reducedMotion ? 0.65 : 1)));
+
+  if (elMsg) {
+    elMsg.classList.remove("prize-quadra", "prize-quina", "prize-sena");
+    elMsg.querySelector(".prize-banner")?.remove();
+    elMsg.querySelector(".prize-confetti")?.remove();
+    elMsg.classList.add(`prize-${premio.toLowerCase()}`);
+    elMsg.querySelector(".prize-banner")?.remove();
+    const banner = document.createElement("span");
+    banner.className = "prize-banner";
+    banner.textContent = `★ ${premio} ★`;
+    elMsg.appendChild(banner);
+
+    const confetti = document.createElement("span");
+    confetti.className = "prize-confetti";
+    confetti.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < quantidadePainel; i++) {
+      const nota = document.createElement("span");
+      nota.className = "prize-money";
+      nota.textContent = "R$";
+      nota.style.setProperty("--money-x", `${15 + i * (70 / (quantidadePainel - 1))}%`);
+      nota.style.setProperty("--money-delay", `${i * 55}ms`);
+      confetti.appendChild(nota);
+    }
+    elMsg.appendChild(confetti);
+  }
+
+  document.querySelector(".celebration")?.remove();
+  const overlay = document.createElement("div");
+  overlay.className = "celebration";
+  overlay.setAttribute("aria-hidden", "true");
+  document.body.appendChild(overlay);
+
+  overlay.dataset.premio = premio;
+  overlay.innerHTML = `<div class="celebration-badge">${premio}</div>`;
+
+  for (let i = 0; i < quantidadeDinheiro; i++) {
+    const money = document.createElement("span");
+    const left = 4 + Math.random() * 92;
+    const delay = Math.random() * (duracaoMs * 0.4);
+    const duration = duracaoMs * (0.62 + Math.random() * 0.34);
+    const drift = reducedMotion ? -20 + Math.random() * 40 : -45 + Math.random() * 90;
+
+    money.className = "falling-money";
+    money.textContent = "R$";
+    money.style.setProperty("--left", `${left}vw`);
+    money.style.setProperty("--delay", `${delay}ms`);
+    money.style.setProperty("--duration", `${duration}ms`);
+    money.style.setProperty("--drift", `${drift}px`);
+    money.style.setProperty("--spin", `${180 + Math.random() * 540}deg`);
+    overlay.appendChild(money);
+  }
+
+  for (let i = 0; i < quantidadeDourados; i++) {
+    const gold = document.createElement("span");
+    const left = 4 + Math.random() * 92;
+    const delay = Math.random() * (duracaoMs * 0.5);
+    const duration = duracaoMs * (0.58 + Math.random() * 0.36);
+    const drift = reducedMotion ? -14 + Math.random() * 28 : -32 + Math.random() * 64;
+
+    gold.className = "falling-money falling-gold";
+    gold.textContent = "$";
+    gold.style.setProperty("--left", `${left}vw`);
+    gold.style.setProperty("--delay", `${delay}ms`);
+    gold.style.setProperty("--duration", `${duration}ms`);
+    gold.style.setProperty("--drift", `${drift}px`);
+    gold.style.setProperty("--spin", `${260 + Math.random() * 700}deg`);
+    overlay.appendChild(gold);
+  }
+
+  overlay.classList.remove("is-active");
+  void overlay.offsetWidth;
+  overlay.classList.add("is-active");
+
+  if (celebrationTimer) window.clearTimeout(celebrationTimer);
+  celebrationTimer = window.setTimeout(() => {
+    overlay.classList.remove("is-active");
+  }, duracaoMs);
 }
 
 function linhaVazia(idx, jogo) {
