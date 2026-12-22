@@ -27,10 +27,47 @@ const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)")
 const desktopQuery = window.matchMedia("(min-width: 721px)");
 
 const PREMIO_CELEBRACAO = {
-  QUADRA: { duracaoMs: 4000, dinheiro: 12, painel: 6, dourados: 0 },
+  QUADRA: { duracaoMs: 4000, dinheiro: 0, painel: 8, dourados: 20 },
   QUINA: { duracaoMs: 6000, dinheiro: 24, painel: 10, dourados: 0 },
   SENA: { duracaoMs: 10000, dinheiro: 48, painel: 12, dourados: 34 }
 };
+const EMOJIS_RIQUEZA_SENA = [
+  "💰",
+  "💵",
+  "💶",
+  "💷",
+  "💴",
+  "💸",
+  "🤑",
+  "🪙",
+  "💲",
+  "💎",
+  "👑",
+  "🏆",
+  "🥇",
+  "🍾",
+  "🥂",
+  "🏦",
+  "💳",
+  "🏎️",
+  "🛥️",
+  "✈️",
+  "🚁",
+  "🏰",
+  "🏝️",
+  "💍",
+  "⌚",
+  "🎩",
+  "🤵",
+  "😎",
+  "🍀",
+  "✨",
+  "🌟",
+  "🎉",
+  "🎊",
+  "🎆",
+  "🥳"
+];
 
 let premioAnimado = "";
 let celebrationTimer = null;
@@ -170,18 +207,24 @@ function celebrarPremio(premio) {
   const reducedMotion = reducedMotionQuery.matches;
   const isDesktop = desktopQuery.matches;
   const base = PREMIO_CELEBRACAO[premio] ?? PREMIO_CELEBRACAO.QUADRA;
+  const multiplicadorSena = premio === "SENA" ? (isDesktop ? 1.95 : 1.65) : 1;
+  const reforcoSena = premio === "SENA" ? 1.5 : 1;
   const fatorReduce = reducedMotion ? 0.72 : 1;
   const fatorDesktop = isDesktop ? 1.75 : 1;
   const duracaoMs = Math.round(base.duracaoMs * fatorReduce);
-  const quantidadePainel = Math.max(3, Math.round(base.painel * (reducedMotion ? 0.7 : 1)));
-  const quantidadeDinheiro = Math.max(
-    4,
-    Math.round(base.dinheiro * fatorDesktop * (reducedMotion ? 0.68 : 1))
+  const quantidadePainel = Math.max(
+    3,
+    Math.round(base.painel * multiplicadorSena * (reducedMotion ? 0.7 : 1))
   );
-  const quantidadeDourados = Math.max(
-    0,
-    Math.round(base.dourados * fatorDesktop * (reducedMotion ? 0.65 : 1))
+  const dinheiroEscalado = Math.round(
+    base.dinheiro * reforcoSena * fatorDesktop * (reducedMotion ? 0.68 : 1)
   );
+  const douradosEscalado = Math.round(
+    base.dourados * reforcoSena * fatorDesktop * (reducedMotion ? 0.65 : 1)
+  );
+  const quantidadeDinheiro = base.dinheiro > 0 ? Math.max(4, dinheiroEscalado) : 0;
+  const quantidadeDourados = base.dourados > 0 ? Math.max(3, douradosEscalado) : 0;
+  const quantidadeLuxo = premio === "SENA" ? Math.max(12, Math.round(quantidadeDinheiro * 0.9)) : 0;
 
   if (elMsg) {
     elMsg.classList.remove("prize-quadra", "prize-quina", "prize-sena");
@@ -198,9 +241,20 @@ function celebrarPremio(premio) {
     confetti.className = "prize-confetti";
     confetti.setAttribute("aria-hidden", "true");
     for (let i = 0; i < quantidadePainel; i++) {
+      if (premio === "SENA" && i % 3 === 2) {
+        const luxo = document.createElement("span");
+        luxo.className = "prize-money prize-money-emoji";
+        luxo.textContent = EMOJIS_RIQUEZA_SENA[i % EMOJIS_RIQUEZA_SENA.length];
+        luxo.style.setProperty("--money-x", `${15 + i * (70 / (quantidadePainel - 1))}%`);
+        luxo.style.setProperty("--money-delay", `${i * 55}ms`);
+        confetti.appendChild(luxo);
+        continue;
+      }
+
+      const moedaPainel = premio === "QUADRA" || (premio === "SENA" && i % 2 === 0);
       const nota = document.createElement("span");
-      nota.className = "prize-money";
-      nota.textContent = "R$";
+      nota.className = moedaPainel ? "prize-money prize-money-gold" : "prize-money";
+      nota.textContent = moedaPainel ? "$" : "R$";
       nota.style.setProperty("--money-x", `${15 + i * (70 / (quantidadePainel - 1))}%`);
       nota.style.setProperty("--money-delay", `${i * 55}ms`);
       confetti.appendChild(nota);
@@ -250,6 +304,23 @@ function celebrarPremio(premio) {
     gold.style.setProperty("--drift", `${drift}px`);
     gold.style.setProperty("--spin", `${260 + Math.random() * 700}deg`);
     overlay.appendChild(gold);
+  }
+
+  for (let i = 0; i < quantidadeLuxo; i++) {
+    const luxo = document.createElement("span");
+    const left = 4 + Math.random() * 92;
+    const delay = Math.random() * (duracaoMs * 0.55);
+    const duration = duracaoMs * (0.62 + Math.random() * 0.34);
+    const drift = reducedMotion ? -18 + Math.random() * 36 : -36 + Math.random() * 72;
+
+    luxo.className = "falling-money falling-luxury";
+    luxo.textContent = EMOJIS_RIQUEZA_SENA[i % EMOJIS_RIQUEZA_SENA.length];
+    luxo.style.setProperty("--left", `${left}vw`);
+    luxo.style.setProperty("--delay", `${delay}ms`);
+    luxo.style.setProperty("--duration", `${duration}ms`);
+    luxo.style.setProperty("--drift", `${drift}px`);
+    luxo.style.setProperty("--spin", `${120 + Math.random() * 360}deg`);
+    overlay.appendChild(luxo);
   }
 
   overlay.classList.remove("is-active");
