@@ -68,9 +68,16 @@ const EMOJIS_RIQUEZA_SENA = [
   "🎆",
   "🥳"
 ];
+const EMOJIS_CHUVA_PREMIO = {
+  QUADRA: ["🪙", "💸", "✨", "🍀", "🌟"],
+  QUINA: ["💰", "💵", "🪙", "✨", "🎉", "🎊"],
+  SENA: EMOJIS_RIQUEZA_SENA
+};
 
 let premioAnimado = "";
 let celebrationTimer = null;
+let senaTimers = [];
+let senaEscHandler = null;
 
 btnLimpar?.addEventListener("click", limpar);
 
@@ -124,6 +131,8 @@ renderStatus("Digite as dezenas do resultado.");
 ========================= */
 
 function limpar() {
+  encerrarCelebracaoAtiva(true);
+  premioAnimado = "";
   ids.forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = "";
@@ -151,12 +160,56 @@ function renderStatus(mensagem, numeros = "") {
   elMsg.textContent = mensagem;
 }
 
+function limparTimersSena() {
+  senaTimers.forEach(timerId => window.clearTimeout(timerId));
+  senaTimers = [];
+}
+
+function removerEscSena() {
+  if (!senaEscHandler) return;
+  document.removeEventListener("keydown", senaEscHandler);
+  senaEscHandler = null;
+}
+
+function agendarSena(callback, delayMs) {
+  const timerId = window.setTimeout(() => {
+    senaTimers = senaTimers.filter(id => id !== timerId);
+    callback();
+  }, delayMs);
+  senaTimers.push(timerId);
+}
+
+function encerrarCelebracaoAtiva(imediato = false) {
+  if (celebrationTimer) {
+    window.clearTimeout(celebrationTimer);
+    celebrationTimer = null;
+  }
+
+  limparTimersSena();
+  removerEscSena();
+  document.body.classList.remove("celebration-lock");
+
+  const overlay = document.querySelector(".celebration");
+  if (!overlay) return;
+
+  if (imediato) {
+    overlay.remove();
+    return;
+  }
+
+  overlay.classList.remove("is-active");
+  overlay.classList.add("is-leaving");
+  const removeTimer = window.setTimeout(() => overlay.remove(), 420);
+  senaTimers.push(removeTimer);
+}
+
 function atualizarConferencia() {
   const resultado = lerResultadoParcial();
 
   if (!resultado.ok) {
     renderStatus(resultado.erro);
     premioAnimado = "";
+    encerrarCelebracaoAtiva(true);
     renderJogosIniciais();
     return;
   }
@@ -164,6 +217,7 @@ function atualizarConferencia() {
   if (resultado.valores.length === 0) {
     renderStatus("Digite as dezenas do resultado.");
     premioAnimado = "";
+    encerrarCelebracaoAtiva(true);
     renderJogosIniciais();
     return;
   }
@@ -200,18 +254,23 @@ function atualizarConferencia() {
     }
   } else {
     premioAnimado = "";
+    encerrarCelebracaoAtiva(true);
   }
 }
 
 function celebrarPremio(premio) {
+  encerrarCelebracaoAtiva(true);
   const reducedMotion = reducedMotionQuery.matches;
   const isDesktop = desktopQuery.matches;
   const base = PREMIO_CELEBRACAO[premio] ?? PREMIO_CELEBRACAO.QUADRA;
-  const multiplicadorSena = premio === "SENA" ? (isDesktop ? 1.95 : 1.65) : 1;
-  const reforcoSena = premio === "SENA" ? 1.5 : 1;
+  const multiplicadorSena = premio === "SENA" ? (isDesktop ? 1.45 : 1.3) : 1;
+  const reforcoSena = premio === "SENA" ? 1.18 : 1;
   const fatorReduce = reducedMotion ? 0.72 : 1;
   const fatorDesktop = isDesktop ? 1.75 : 1;
   const duracaoMs = Math.round(base.duracaoMs * fatorReduce);
+  const duracaoChuvaMs = premio === "SENA"
+    ? Math.round(base.duracaoMs * (reducedMotion ? 1.2 : 2.4))
+    : duracaoMs;
   const quantidadePainel = Math.max(
     3,
     Math.round(base.painel * multiplicadorSena * (reducedMotion ? 0.7 : 1))
@@ -224,7 +283,10 @@ function celebrarPremio(premio) {
   );
   const quantidadeDinheiro = base.dinheiro > 0 ? Math.max(4, dinheiroEscalado) : 0;
   const quantidadeDourados = base.dourados > 0 ? Math.max(3, douradosEscalado) : 0;
-  const quantidadeLuxo = premio === "SENA" ? Math.max(12, Math.round(quantidadeDinheiro * 0.9)) : 0;
+  const quantidadeLuxo = premio === "SENA" ? Math.max(16, Math.round(quantidadeDinheiro * 1.05)) : 0;
+  const quantidadeEmojisPremio = premio === "SENA"
+    ? quantidadeLuxo
+    : Math.max(8, Math.round((quantidadeDinheiro + quantidadeDourados + quantidadePainel) * 0.7));
 
   if (elMsg) {
     elMsg.classList.remove("prize-quadra", "prize-quina", "prize-sena");
@@ -241,7 +303,7 @@ function celebrarPremio(premio) {
     confetti.className = "prize-confetti";
     confetti.setAttribute("aria-hidden", "true");
     for (let i = 0; i < quantidadePainel; i++) {
-      if (premio === "SENA" && i % 3 === 2) {
+      if (premio === "SENA" && i % 4 === 3) {
         const luxo = document.createElement("span");
         luxo.className = "prize-money prize-money-emoji";
         luxo.textContent = EMOJIS_RIQUEZA_SENA[i % EMOJIS_RIQUEZA_SENA.length];
@@ -262,21 +324,50 @@ function celebrarPremio(premio) {
     elMsg.appendChild(confetti);
   }
 
-  document.querySelector(".celebration")?.remove();
   const overlay = document.createElement("div");
   overlay.className = "celebration";
   overlay.setAttribute("aria-hidden", "true");
-  overlay.style.setProperty("--badge-duration", `${duracaoMs}ms`);
+  overlay.style.setProperty("--badge-duration", `${duracaoChuvaMs}ms`);
   document.body.appendChild(overlay);
 
   overlay.dataset.premio = premio;
-  overlay.innerHTML = `<div class="celebration-badge">${premio}</div>`;
+  overlay.innerHTML = `
+    <div class="celebration-badge">${premio}</div>
+    <div class="sena-message" role="dialog" aria-modal="true" aria-label="Mensagem de comemoração da Mega-Sena">
+      <div class="sena-backdrop"></div>
+      <div class="sena-sides" aria-hidden="true">
+        <div class="sena-side sena-side-left">
+          <span class="sena-firework">🎆</span>
+          <span class="sena-firework">✨</span>
+          <span class="sena-firework">🎇</span>
+          <span class="sena-confetti-dot"></span>
+          <span class="sena-confetti-dot"></span>
+          <span class="sena-confetti-dot"></span>
+          <span class="sena-confetti-dot"></span>
+        </div>
+        <div class="sena-side sena-side-right">
+          <span class="sena-firework">🎆</span>
+          <span class="sena-firework">✨</span>
+          <span class="sena-firework">🎇</span>
+          <span class="sena-confetti-dot"></span>
+          <span class="sena-confetti-dot"></span>
+          <span class="sena-confetti-dot"></span>
+          <span class="sena-confetti-dot"></span>
+        </div>
+      </div>
+      <div class="sena-panel">
+        <h2 class="sena-title">🤑 ESTAMOS MILIONÁRIOS! 🤑</h2>
+        <p class="sena-subtitle">💰 SEGUNDA-FEIRA NINGUÉM TRABALHA! 💰</p>
+        <button type="button" class="sena-close">😎 VOLTAR À REALIDADE</button>
+      </div>
+    </div>
+  `;
 
   for (let i = 0; i < quantidadeDinheiro; i++) {
     const money = document.createElement("span");
     const left = 4 + Math.random() * 92;
-    const delay = Math.random() * (duracaoMs * 0.4);
-    const duration = duracaoMs * (0.62 + Math.random() * 0.34);
+    const delay = Math.random() * (duracaoChuvaMs * 0.4);
+    const duration = duracaoChuvaMs * (0.62 + Math.random() * 0.34);
     const drift = reducedMotion ? -20 + Math.random() * 40 : -45 + Math.random() * 90;
 
     money.className = "falling-money";
@@ -292,8 +383,8 @@ function celebrarPremio(premio) {
   for (let i = 0; i < quantidadeDourados; i++) {
     const gold = document.createElement("span");
     const left = 4 + Math.random() * 92;
-    const delay = Math.random() * (duracaoMs * 0.5);
-    const duration = duracaoMs * (0.58 + Math.random() * 0.36);
+    const delay = Math.random() * (duracaoChuvaMs * 0.5);
+    const duration = duracaoChuvaMs * (0.58 + Math.random() * 0.36);
     const drift = reducedMotion ? -14 + Math.random() * 28 : -32 + Math.random() * 64;
 
     gold.className = "falling-money falling-gold";
@@ -309,8 +400,8 @@ function celebrarPremio(premio) {
   for (let i = 0; i < quantidadeLuxo; i++) {
     const luxo = document.createElement("span");
     const left = 4 + Math.random() * 92;
-    const delay = Math.random() * (duracaoMs * 0.55);
-    const duration = duracaoMs * (0.62 + Math.random() * 0.34);
+    const delay = Math.random() * (duracaoChuvaMs * 0.55);
+    const duration = duracaoChuvaMs * (0.62 + Math.random() * 0.34);
     const drift = reducedMotion ? -18 + Math.random() * 36 : -36 + Math.random() * 72;
 
     luxo.className = "falling-money falling-luxury";
@@ -323,14 +414,70 @@ function celebrarPremio(premio) {
     overlay.appendChild(luxo);
   }
 
+  for (let i = 0; i < quantidadeEmojisPremio; i++) {
+    const emoji = document.createElement("span");
+    const left = 4 + Math.random() * 92;
+    const delay = Math.random() * (duracaoChuvaMs * 0.56);
+    const duration = duracaoChuvaMs * (0.62 + Math.random() * 0.32);
+    const drift = reducedMotion ? -14 + Math.random() * 28 : -30 + Math.random() * 60;
+    const listaEmojis = EMOJIS_CHUVA_PREMIO[premio] ?? EMOJIS_CHUVA_PREMIO.QUADRA;
+
+    emoji.className = `falling-money falling-luxury ${premio === "SENA" ? "" : "falling-luxury-lite"}`.trim();
+    emoji.textContent = listaEmojis[i % listaEmojis.length];
+    emoji.style.setProperty("--left", `${left}vw`);
+    emoji.style.setProperty("--delay", `${delay}ms`);
+    emoji.style.setProperty("--duration", `${duration}ms`);
+    emoji.style.setProperty("--drift", `${drift}px`);
+    emoji.style.setProperty("--spin", `${120 + Math.random() * 360}deg`);
+    overlay.appendChild(emoji);
+  }
+
   overlay.classList.remove("is-active");
   void overlay.offsetWidth;
   overlay.classList.add("is-active");
+  if (premio === "SENA") {
+    overlay.classList.add("sena-showcase");
+    overlay.setAttribute("aria-hidden", "false");
+    document.body.classList.add("celebration-lock");
+
+    const titleDelay = reducedMotion ? 0 : 500;
+    const subtitleDelay = reducedMotion ? 0 : 1500;
+    const buttonDelay = reducedMotion ? 500 : 5000;
+    const painel = overlay.querySelector(".sena-panel");
+    const titulo = overlay.querySelector(".sena-title");
+    const subtitulo = overlay.querySelector(".sena-subtitle");
+    const botao = overlay.querySelector(".sena-close");
+
+    agendarSena(() => {
+      painel?.classList.add("is-visible");
+      titulo?.classList.add("is-visible");
+    }, titleDelay);
+
+    agendarSena(() => {
+      subtitulo?.classList.add("is-visible");
+    }, subtitleDelay);
+
+    agendarSena(() => {
+      botao?.classList.add("is-visible");
+    }, buttonDelay);
+
+    botao?.addEventListener("click", () => encerrarCelebracaoAtiva(false));
+
+    senaEscHandler = event => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      encerrarCelebracaoAtiva(false);
+    };
+    document.addEventListener("keydown", senaEscHandler);
+    return;
+  }
 
   if (celebrationTimer) window.clearTimeout(celebrationTimer);
   celebrationTimer = window.setTimeout(() => {
     overlay.classList.remove("is-active");
-  }, duracaoMs);
+    const cleanupTimer = window.setTimeout(() => overlay.remove(), 380);
+    senaTimers.push(cleanupTimer);
+  }, duracaoChuvaMs);
 }
 
 function linhaVazia(idx, jogo) {
