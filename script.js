@@ -1,16 +1,14 @@
 // ✅ Jogos cadastrados (6 a 8 dezenas)
 const jogos = [
-  [5,10,17,21,26,33,34,37,42,49,53],
-  [9,12,18,20,32,33,37,46,50,59],
-  [1,5,13,24,29,36,41,47,52,58],
-  [6,8,19,22,25,35,43,48,54],
-  [2,4,11,16,27,31,45,51,55],
-  [3,7,15,23,38,40,44,56,60],
-  [1,7,19,26,34,41,45,52],
-  [14,28,30,31,42,43,49,57],
-  [2,5,13,18,27,33,36,47],
-  [3,11,17,21,23,37,44,56],
-
+  [1, 11, 20, 30, 31, 38, 47, 49, 54],
+  [2, 3, 16, 17, 19, 25, 36, 39],
+  [26, 29, 41, 45, 46, 56, 59],
+  [1, 6, 12, 35, 48, 51, 55],
+  [2, 5, 9, 32, 33, 37, 44],
+  [10, 15, 24, 38, 52, 57, 58],
+  [8, 21, 23, 34, 36, 43, 53],
+  [7, 14, 27, 28, 50, 54, 60],
+  [4, 13, 18, 22, 39, 40, 42],
 ];
 
 const MIN_DEZENAS = 6;
@@ -20,8 +18,34 @@ const ids = ["r1", "r2", "r3", "r4", "r5", "r6"];
 const elMsg = document.getElementById("msg");
 const elResultado = document.getElementById("resultado");
 const btnLimpar = document.getElementById("btnLimpar");
+const btnTema = document.getElementById("themeToggle");
+const themeIcon = btnTema?.querySelector(".theme-icon");
+const themeLabel = btnTema?.querySelector(".theme-label");
+const themeMeta = document.querySelector('meta[name="theme-color"]');
 
 btnLimpar?.addEventListener("click", limpar);
+
+function atualizarControleTema() {
+  const temaClaro = document.documentElement.dataset.theme === "light";
+
+  if (themeIcon) themeIcon.textContent = temaClaro ? "☀" : "☾";
+  if (themeLabel) themeLabel.textContent = temaClaro ? "Modo claro" : "Modo escuro";
+  if (themeMeta) themeMeta.setAttribute("content", temaClaro ? "#edf5ef" : "#064e3b");
+  btnTema?.setAttribute("aria-pressed", String(temaClaro));
+  btnTema?.setAttribute(
+    "aria-label",
+    temaClaro ? "Ativar modo escuro" : "Ativar modo claro"
+  );
+}
+
+btnTema?.addEventListener("click", () => {
+  const novoTema = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  document.documentElement.dataset.theme = novoTema;
+  localStorage.setItem("mega-theme", novoTema);
+  atualizarControleTema();
+});
+
+atualizarControleTema();
 
 // 🔥 dispara ao digitar (conferência parcial)
 ids.forEach((id, idx) => {
@@ -198,8 +222,8 @@ function renderTabela(linhas, inicial = false) {
       <tr>
         <td>${row.idx + 1}</td>
         <td>${numeros}</td>
-        <td><span class="badge">${row.dezenas}</span></td>
-        <td><span class="badge">${acertosCell}</span></td>
+        <td data-label="Dezenas"><span class="badge">${row.dezenas}</span></td>
+        <td data-label="Acertos"><span class="badge">${acertosCell}</span></td>
         <td><span class="badge ${situacaoClass}">${row.premio}</span></td>
       </tr>
     `;

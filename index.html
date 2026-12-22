@@ -4,59 +4,78 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>ZÉ RAINHA (ADRIANO) - PARANOÁ — Conferidor Mega-Sena</title>
+    <meta name="theme-color" content="#064e3b" />
+    <script>
+        (() => {
+            const savedTheme = localStorage.getItem("mega-theme");
+            const preferredTheme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+            document.documentElement.dataset.theme = savedTheme || preferredTheme;
+        })();
+    </script>
+    <title>IRINEU E AMIGOS — Conferidor Mega-Sena</title>
     <link rel="stylesheet" href="style.css" />
 </head>
 
 <body>
-    <div class="container">
-        <header class="topbar">
+    <main class="app-shell">
+        <header class="hero">
             <div class="brand">
-                <div class="brand-badge">ZÉ RAINHA (ADRIANO) - PARANOÁ</div>
-                <h1>Conferidor Mega-Sena</h1>
-                <p>Digite as dezenas do resultado e veja os acertos na hora (parcial ou completo).</p>
+                <span class="brand-mark" aria-hidden="true">IF</span>
+                <div>
+                    <p class="eyebrow">IRINEU E AMIGOS</p>
+                    <h1>Conferidor <span>Mega-Sena</span></h1>
+                </div>
+            </div>
+            <div class="hero-actions">
+                <p class="hero-description">Informe o resultado e acompanhe seus jogos em tempo real.</p>
+                <button class="theme-toggle" id="themeToggle" type="button" aria-label="Alternar tema" title="Alternar tema claro ou escuro">
+                    <span class="theme-icon" aria-hidden="true">☀</span>
+                    <span class="theme-label">Modo escuro</span>
+                    <span class="theme-track" aria-hidden="true"><span class="theme-thumb"></span></span>
+                </button>
             </div>
         </header>
 
-        <section class="card">
-            <h2>Resultado</h2>
-            <p class="muted">
-                Pode preencher só 1, 2, 3... dezenas. A conferência acontece automaticamente.
-            </p>
-
-            <div class="grid">
-                <label>1ª <input id="r1" inputmode="numeric" maxlength="2" placeholder="00"></label>
-                <label>2ª <input id="r2" inputmode="numeric" maxlength="2" placeholder="00"></label>
-                <label>3ª <input id="r3" inputmode="numeric" maxlength="2" placeholder="00"></label>
-                <label>4ª <input id="r4" inputmode="numeric" maxlength="2" placeholder="00"></label>
-                <label>5ª <input id="r5" inputmode="numeric" maxlength="2" placeholder="00"></label>
-                <label>6ª <input id="r6" inputmode="numeric" maxlength="2" placeholder="00"></label>
+        <section class="card result-card" aria-labelledby="resultado-title">
+            <div class="card-heading">
+                <div>
+                    <span class="section-kicker">Resultado oficial</span>
+                    <h2 id="resultado-title">Digite as dezenas sorteadas</h2>
+                </div>
+                <button class="clear-button" id="btnLimpar" type="button" aria-label="Limpar resultado">
+                    <span aria-hidden="true">↺</span>
+                    Limpar
+                </button>
             </div>
 
-            <div class="actions">
-                <button class="secondary" id="btnLimpar" type="button">Limpar</button>
+            <div class="number-grid" aria-label="Dezenas do resultado">
+                <label for="r1"><span>1ª dezena</span><input id="r1" inputmode="numeric" maxlength="2" placeholder="00" autocomplete="off"></label>
+                <label for="r2"><span>2ª dezena</span><input id="r2" inputmode="numeric" maxlength="2" placeholder="00" autocomplete="off"></label>
+                <label for="r3"><span>3ª dezena</span><input id="r3" inputmode="numeric" maxlength="2" placeholder="00" autocomplete="off"></label>
+                <label for="r4"><span>4ª dezena</span><input id="r4" inputmode="numeric" maxlength="2" placeholder="00" autocomplete="off"></label>
+                <label for="r5"><span>5ª dezena</span><input id="r5" inputmode="numeric" maxlength="2" placeholder="00" autocomplete="off"></label>
+                <label for="r6"><span>6ª dezena</span><input id="r6" inputmode="numeric" maxlength="2" placeholder="00" autocomplete="off"></label>
             </div>
 
-            <div id="msg" class="msg"></div>
+            <div id="msg" class="status-message" role="status" aria-live="polite"></div>
         </section>
 
-        <section class="card">
-            <div class="card-head">
-                <h2>Jogos cadastrados</h2>
-                <span class="hint">Sena / Quina / Quadra</span>
+        <section class="card games-card" aria-labelledby="jogos-title">
+            <div class="card-heading">
+                <div>
+                    <span class="section-kicker">Confira seus palpites</span>
+                    <h2 id="jogos-title">Jogos cadastrados</h2>
+                </div>
+                <span class="prizes">Sena · Quina · Quadra</span>
             </div>
 
             <div id="resultado"></div>
-
-            <div class="footnote muted">
-                Dica: números em destaque mostram acertos conforme você digita o resultado.
-            </div>
         </section>
 
         <footer class="footer muted">
-            ZÉ RAINHA (ADRIANO) - PARANOÁ • Conferidor Mega-Sena • GitHub Pages • @filhoirineu
+            IRINEU E AMIGOS · @filhoirineu
         </footer>
-    </div>
+    </main>
 
     <script src="script.js"></script>
 </body>
