@@ -22,6 +22,7 @@ const btnTema = document.getElementById("themeToggle");
 const themeIcon = btnTema?.querySelector(".theme-icon");
 const themeLabel = btnTema?.querySelector(".theme-label");
 const themeMeta = document.querySelector('meta[name="theme-color"]');
+const gameCount = document.getElementById("gameCount");
 
 btnLimpar?.addEventListener("click", limpar);
 
@@ -177,6 +178,7 @@ function renderJogosIniciais() {
     };
   });
 
+  if (gameCount) gameCount.textContent = `${linhas.length} jogos`;
   renderTabela(linhas, true);
 }
 
@@ -195,6 +197,7 @@ function normalizarJogo(jogo) {
 }
 
 function renderTabela(linhas, inicial = false) {
+  if (gameCount) gameCount.textContent = `${linhas.length} jogos`;
   let html = `
     <table class="table">
       <thead>
