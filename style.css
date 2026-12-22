@@ -531,7 +531,7 @@ h1 small {
 }
 
 .celebration.is-active .celebration-badge {
-    animation: prize-pop 1.1s ease-out both;
+    animation: prize-pop var(--badge-duration, 1.1s) ease-out both;
 }
 
 .falling-money {
@@ -584,7 +584,7 @@ h1 small {
         opacity: 0;
     }
     18%,
-    70% {
+    86% {
         transform: translate(-50%, 0) scale(1);
         opacity: 1;
     }
@@ -598,10 +598,6 @@ h1 small {
     .status-message[class*="prize-"] {
         animation-duration: .2s;
         animation-iteration-count: 1;
-    }
-
-    .celebration-badge {
-        animation-duration: .4s;
     }
 }
 

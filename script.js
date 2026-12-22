@@ -24,11 +24,12 @@ const themeLabel = btnTema?.querySelector(".theme-label");
 const themeMeta = document.querySelector('meta[name="theme-color"]');
 const gameCount = document.getElementById("gameCount");
 const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+const desktopQuery = window.matchMedia("(min-width: 721px)");
 
 const PREMIO_CELEBRACAO = {
-  QUADRA: { duracaoMs: 2000, dinheiro: 12, painel: 6, dourados: 0 },
-  QUINA: { duracaoMs: 4000, dinheiro: 24, painel: 10, dourados: 0 },
-  SENA: { duracaoMs: 6000, dinheiro: 24, painel: 10, dourados: 16 }
+  QUADRA: { duracaoMs: 4000, dinheiro: 12, painel: 6, dourados: 0 },
+  QUINA: { duracaoMs: 6000, dinheiro: 24, painel: 10, dourados: 0 },
+  SENA: { duracaoMs: 10000, dinheiro: 48, painel: 12, dourados: 34 }
 };
 
 let premioAnimado = "";
@@ -167,12 +168,20 @@ function atualizarConferencia() {
 
 function celebrarPremio(premio) {
   const reducedMotion = reducedMotionQuery.matches;
+  const isDesktop = desktopQuery.matches;
   const base = PREMIO_CELEBRACAO[premio] ?? PREMIO_CELEBRACAO.QUADRA;
   const fatorReduce = reducedMotion ? 0.72 : 1;
+  const fatorDesktop = isDesktop ? 1.75 : 1;
   const duracaoMs = Math.round(base.duracaoMs * fatorReduce);
   const quantidadePainel = Math.max(3, Math.round(base.painel * (reducedMotion ? 0.7 : 1)));
-  const quantidadeDinheiro = Math.max(4, Math.round(base.dinheiro * (reducedMotion ? 0.68 : 1)));
-  const quantidadeDourados = Math.max(0, Math.round(base.dourados * (reducedMotion ? 0.65 : 1)));
+  const quantidadeDinheiro = Math.max(
+    4,
+    Math.round(base.dinheiro * fatorDesktop * (reducedMotion ? 0.68 : 1))
+  );
+  const quantidadeDourados = Math.max(
+    0,
+    Math.round(base.dourados * fatorDesktop * (reducedMotion ? 0.65 : 1))
+  );
 
   if (elMsg) {
     elMsg.classList.remove("prize-quadra", "prize-quina", "prize-sena");
@@ -203,6 +212,7 @@ function celebrarPremio(premio) {
   const overlay = document.createElement("div");
   overlay.className = "celebration";
   overlay.setAttribute("aria-hidden", "true");
+  overlay.style.setProperty("--badge-duration", `${duracaoMs}ms`);
   document.body.appendChild(overlay);
 
   overlay.dataset.premio = premio;
