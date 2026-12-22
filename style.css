@@ -1158,10 +1158,11 @@ body.celebration-lock {
 
     .table tr {
         display: grid;
-        grid-template-columns: 34px minmax(0, 1fr) 38px 38px;
+        grid-template-columns: 30px minmax(0, 1fr) auto auto;
         align-items: center;
         min-height: 74px;
         border: 1px solid var(--line);
+        column-gap: 4px;
     }
 
     .table td {
@@ -1178,18 +1179,25 @@ body.celebration-lock {
 
     .table td:nth-child(2) {
         grid-column: 2 / 5;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 2px;
     }
 
     .table td:nth-child(3) {
         grid-column: 2;
+        justify-self: start;
     }
 
     .table td:nth-child(4) {
         grid-column: 3;
+        justify-self: end;
     }
 
     .table td:nth-child(5) {
         grid-column: 4;
+        justify-self: end;
     }
 
     .table td:nth-child(3)::before,
