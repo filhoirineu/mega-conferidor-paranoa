@@ -18,6 +18,8 @@ const ids = ["r1", "r2", "r3", "r4", "r5", "r6"];
 const elMsg = document.getElementById("msg");
 const elResultado = document.getElementById("resultado");
 const btnLimpar = document.getElementById("btnLimpar");
+const btnVirada = document.getElementById("btnVirada");
+const btnTeste = document.getElementById("btnTeste");
 const btnTema = document.getElementById("themeToggle");
 const themeIcon = btnTema?.querySelector(".theme-icon");
 const themeLabel = btnTema?.querySelector(".theme-label");
@@ -25,6 +27,7 @@ const themeMeta = document.querySelector('meta[name="theme-color"]');
 const gameCount = document.getElementById("gameCount");
 const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 const desktopQuery = window.matchMedia("(min-width: 721px)");
+const MEGA_SENA_API = "https://loteriascaixa-api.herokuapp.com/api/megasena";
 
 const PREMIO_CELEBRACAO = {
   QUADRA: { duracaoMs: 4000, dinheiro: 0, painel: 8, dourados: 20 },
@@ -80,6 +83,8 @@ let senaTimers = [];
 let senaEscHandler = null;
 
 btnLimpar?.addEventListener("click", limpar);
+btnVirada?.addEventListener("click", () => buscarConcurso(3100));
+btnTeste?.addEventListener("click", () => buscarConcurso(3099));
 
 function atualizarControleTema() {
   const temaClaro = document.documentElement.dataset.theme === "light";
@@ -139,6 +144,59 @@ function limpar() {
   });
   renderStatus("Digite as dezenas do resultado.");
   renderJogosIniciais();
+}
+
+async function buscarConcurso(concurso) {
+  const botoes = [btnVirada, btnTeste].filter(Boolean);
+  botoes.forEach(botao => {
+    botao.disabled = true;
+    botao.setAttribute("aria-busy", "false");
+  });
+
+  const botaoAtivo = concurso === 3100 ? btnVirada : btnTeste;
+  botaoAtivo?.setAttribute("aria-busy", "true");
+  renderStatus(`Buscando o concurso ${concurso}...`);
+
+  try {
+    const response = await fetch(`${MEGA_SENA_API}/${concurso}`, {
+      headers: { Accept: "application/json" }
+    });
+
+    if (!response.ok) {
+      if (response.status === 404) {
+        throw new Error(`O concurso ${concurso} ainda não está disponível na API.`);
+      }
+      throw new Error(`Não foi possível consultar o concurso ${concurso}.`);
+    }
+
+    const dados = await response.json();
+    const dezenas = (Array.isArray(dados.dezenas) ? dados.dezenas : dados.dezenasOrdemSorteio)
+      ?.map(valor => Number(String(valor).replace(/\D/g, "")))
+      .filter(numero => Number.isInteger(numero) && numero >= 1 && numero <= 60);
+
+    if (!dezenas || new Set(dezenas).size !== 6 || dezenas.length !== 6) {
+      throw new Error(`A API não retornou seis dezenas válidas para o concurso ${concurso}.`);
+    }
+
+    const dezenasOrdenadas = [...dezenas].sort((a, b) => a - b);
+    ids.forEach((id, indice) => {
+      const input = document.getElementById(id);
+      if (input) input.value = pad2(dezenasOrdenadas[indice]);
+    });
+
+    atualizarConferencia();
+    renderStatus(`Resultado do concurso ${concurso}:`, formatLista(dezenasOrdenadas));
+  } catch (erro) {
+    const mensagem = erro instanceof Error
+      ? erro.message
+      : `Não foi possível consultar o concurso ${concurso}.`;
+    renderStatus(mensagem);
+  } finally {
+    botoes.forEach(botao => {
+      botao.disabled = false;
+      botao.setAttribute("aria-busy", "false");
+    });
+  }
 }
 
 function renderStatus(mensagem, numeros = "") {

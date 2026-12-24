@@ -281,6 +281,59 @@ h1 small {
         var(--surface);
 }
 
+.contest-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.contest-button {
+    min-height: 58px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 1px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: var(--surface);
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+}
+
+.contest-button span {
+    color: var(--ink-soft);
+    font-size: 10px;
+}
+
+.contest-button strong {
+    font-size: 12px;
+    line-height: 1.25;
+}
+
+.contest-button.contest-virada {
+    border-color: var(--gold);
+    background: var(--green-pale);
+}
+
+.contest-button:hover,
+.contest-button:focus-visible {
+    border-color: var(--green);
+    outline: 3px solid var(--green-pale);
+}
+
+.contest-button:disabled {
+    cursor: wait;
+    opacity: .68;
+}
+
+.contest-button[aria-busy="true"] {
+    border-color: var(--green);
+}
+
 :root[data-theme="dark"] .number-grid input {
     background:
         radial-gradient(circle at 35% 28%, rgba(255, 255, 255, .28) 0 8%, transparent 9%),
